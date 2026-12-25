@@ -4,16 +4,14 @@ name: Release Android
 #  - push d'un tag `vX.Y.Z` -> build release + publication publique (APK attachée)
 #  - lancement manuel       -> build de test, APK disponible en artifact (pas de release)
 #
+# Ne pas renommer ce fichier : le versionCode est le numéro d'exécution du workflow, et Android
+# refuse une mise à jour dont le versionCode baisse (la 3.0.0 porte le 7).
+#
 # Prérequis (une fois) :
-#  - secret ANDROID_RELEASE_KEYSTORE_BASE64 : keystore signé, généré avec l'alias/mot de passe
-#    attendus par android/app/build.gradle (signingConfigs.debug, cf. commentaire plus bas) :
-#      keytool -genkeypair -v -keystore release.keystore -alias androiddebugkey \
-#        -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android
-#      base64 -i release.keystore | gh secret set ANDROID_RELEASE_KEYSTORE_BASE64 --repo allegroconfuoco/mobile
-#    Sans ce secret, chaque run signe avec un keystore éphémère différent -> les utilisateurs
-#    devraient désinstaller l'appli à chaque mise à jour (Android refuse un APK re-signé).
-#  - variable de dépôt EXPO_PUBLIC_API_URL : URL publique du backend prod. Sans elle, l'APK
-#    publié garde le fallback dev (10.0.2.2, injoignable hors émulateur).
+#  - secret ANDROID_RELEASE_KEYSTORE_BASE64 : le keystore de signature, en base64 (alias
+#    androiddebugkey, mots de passe android). Le même depuis la 1.0 : avec un autre, les
+#    utilisateurs devraient désinstaller l'app, donc perdre leurs données.
+#  - variable de dépôt EXPO_PUBLIC_API_URL : URL publique du backend de production.
 
 on:
   push:
@@ -28,109 +26,62 @@ jobs:
   build:
     name: Build & publish APK
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      # JDK 21 imposé (cf. .java-version) : le JDK par défaut casse le build natif.
-      - name: Setup JDK 21
+      # Version demandée par native/gradle/gradle-daemon-jvm.properties.
+      - name: Setup JDK 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
 
-      # Cache Gradle manuellement : android/ n'existe qu'après `expo prebuild`, donc le cache
-      # intégré de setup-java ne trouve rien au checkout. On clé sur le lockfile npm.
-      - name: Cache Gradle
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            gradle-${{ runner.os }}-
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Resolve version
-        id: version
-        run: |
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            VERSION="${GITHUB_REF_NAME#v}"
-          else
-            VERSION="dev-${GITHUB_RUN_NUMBER}"
-          fi
-          echo "value=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "Version: ${VERSION}"
-
-      - name: Configure API URL (prod)
+      # Mieux vaut pas d'APK qu'un APK injoignable ou impossible à installer par-dessus l'ancien.
+      - name: Vérifie la configuration et prépare la signature
         env:
           API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
-        run: |
-          if [ -n "${API_URL}" ]; then
-            echo "EXPO_PUBLIC_API_URL=${API_URL}" > .env
-          else
-            echo "::warning::EXPO_PUBLIC_API_URL non configurée (Settings > Secrets and variables > Actions > Variables) — l'APK garde le fallback dev, injoignable hors émulateur."
-          fi
-
-      - name: Prebuild (génère le projet android natif)
-        run: npx expo prebuild --platform android --no-install
-
-      - name: Signature avec le keystore release du dépôt
-        # Le buildType `release` utilise signingConfigs.debug (storePassword/keyAlias/keyPassword
-        # = android/androiddebugkey/android, cf. android/app/build.gradle) : on remplace le
-        # debug.keystore généré au prebuild par le keystore persistant du secret, généré avec les
-        # mêmes identifiants — signature stable entre releases sans toucher au gradle.
-        env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
         run: |
-          if [ -z "${KEYSTORE_BASE64}" ]; then
-            echo "::warning::ANDROID_RELEASE_KEYSTORE_BASE64 absent — signature avec un keystore éphémère (mise à jour = désinstallation nécessaire)."
-          else
-            echo "${KEYSTORE_BASE64}" | base64 -d > android/app/debug.keystore
-          fi
+          test -n "${API_URL}" || { echo "::error::Variable EXPO_PUBLIC_API_URL absente."; exit 1; }
+          test -n "${KEYSTORE_BASE64}" || { echo "::error::Secret ANDROID_RELEASE_KEYSTORE_BASE64 absent."; exit 1; }
+          echo "${KEYSTORE_BASE64}" | base64 -d > "${RUNNER_TEMP}/release.keystore"
 
-      - name: Injecte version & versionCode
+      - name: Tests et build de l'APK
+        env:
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+          FUOCO_KEYSTORE: ${{ runner.temp }}/release.keystore
+          FUOCO_VERSION_CODE: ${{ github.run_number }}
         run: |
-          sed -i -E "s/versionName \"[^\"]*\"/versionName \"${{ steps.version.outputs.value }}\"/" android/app/build.gradle
-          sed -i -E "s/versionCode [0-9]+/versionCode ${GITHUB_RUN_NUMBER}/" android/app/build.gradle
-          grep -E "versionName|versionCode" android/app/build.gradle
+          # Hors tag, l'APK garde la version de développement du projet.
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then export FUOCO_VERSION_NAME="${GITHUB_REF_NAME#v}"; fi
+          ./gradlew testDebugUnitTest assembleRelease --no-daemon
+          # Nom d'asset fixe : le backend pointe .../releases/latest/download/fuoco.apk.
+          mkdir -p ../dist
+          cp app/build/outputs/apk/release/app-release.apk ../dist/fuoco.apk
 
-      - name: Build release APK
-        working-directory: android
-        # `-P` plutôt que `gradle.properties` : `android/` est gitignoré et régénéré par
-        # `expo prebuild` à chaque run, donc toute édition du fichier serait écrasée.
-        #  - reactNativeArchitectures : arm64-v8a seul. Le défaut Expo empile 4 ABIs dans un APK
-        #    universel, dont x86/x86_64 qui ne servent qu'aux émulateurs et armeabi-v7a, le 32 bits
-        #    des appareils d'avant ~2016 — soit trois copies inutiles de ~50 Mo de bibliothèques.
-        #  - expo.gif.enabled : retire fresco animated-gif (~0,6 Mo/ABI), l'appli n'affiche aucun GIF.
+      - name: Compare la signature à celle de la dernière version publiée
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon \
-            -PreactNativeArchitectures=arm64-v8a \
-            -Pexpo.gif.enabled=false
-
-      - name: Prépare l'APK
-        # Nom d'asset FIXE (pas de suffixe de version) : le backend expose downloadUrl =
-        # .../releases/latest/download/fuoco.apk (cf. backend/.env, APP_VERSION_DOWNLOAD_URL),
-        # un lien stable qui pointe toujours la dernière release sans redéploiement backend.
-        run: |
-          mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk dist/fuoco.apk
+          gh release download --repo "${GITHUB_REPOSITORY}" --pattern fuoco.apk --dir "${RUNNER_TEMP}/published"
+          APKSIGNER=$(ls "${ANDROID_HOME}"/build-tools/*/apksigner | sort -V | tail -1)
+          signature() { "${APKSIGNER}" verify --print-certs "$1" | grep -m1 'certificate SHA-256 digest' | sed 's/.*digest: //'; }
+          NEW=$(signature ../dist/fuoco.apk)
+          OLD=$(signature "${RUNNER_TEMP}/published/fuoco.apk")
+          test -n "${NEW}" && test "${NEW}" = "${OLD}" || { echo "::error::Signature différente de la version publiée : la mise à jour serait refusée."; exit 1; }
 
       - name: Upload artifact (build de test)
         uses: actions/upload-artifact@v4
         with:
-          name: fuoco-${{ steps.version.outputs.value }}
+          name: fuoco-${{ github.run_number }}
           path: dist/fuoco.apk
 
       - name: Publie la release GitHub
@@ -142,6 +93,6 @@ jobs:
           append_body: true
           body: |
             ---
-            📲 **Installation** : téléchargez `fuoco.apk` ci-dessous sur votre téléphone Android, ouvrez-le, et autorisez l'installation depuis cette source si demandé.
+            📲 **Installation** : téléchargez `fuoco.apk` ci-dessous sur votre téléphone Android, ouvrez-le, et autorisez l'installation depuis cette source si demandé. Une version déjà installée est mise à jour sans perdre ses données.
           files: dist/fuoco.apk
           fail_on_unmatched_files: true

@@ -1,0 +1,116 @@
+CREATE TABLE IF NOT EXISTS play_events (
+  id TEXT PRIMARY KEY NOT NULL,
+  shared_track_id TEXT NOT NULL,
+  local_track_id TEXT,
+  title TEXT,
+  artist TEXT,
+  album TEXT,
+  started_at INTEGER NOT NULL,
+  played_ms INTEGER NOT NULL,
+  duration_ms INTEGER,
+  skipped INTEGER NOT NULL DEFAULT 0,
+  completed INTEGER NOT NULL DEFAULT 0,
+  context TEXT,
+  deleted_at INTEGER,
+  dirty INTEGER NOT NULL DEFAULT 1,
+  search_key TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_play_events_started ON play_events (started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_play_events_track ON play_events (shared_track_id);
+
+upsertPlay:
+INSERT OR REPLACE INTO play_events (
+  id, shared_track_id, local_track_id, title, artist, album, started_at, played_ms, duration_ms,
+  skipped, completed, context, deleted_at, dirty, search_key
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 1, ?);
+
+countPlays:
+SELECT COUNT(*) FROM play_events WHERE deleted_at IS NULL;
+
+-- Les titres et artistes affichés sont ceux du fichier actuel, sinon ceux notés à l'écoute.
+
+history:
+SELECT pe.id, r.local_id,
+       COALESCE(t.title, pe.title) AS title,
+       COALESCE(t.artist, pe.artist) AS artist,
+       pe.started_at, pe.played_ms, pe.skipped, t.artwork_uri
+  FROM play_events pe
+  LEFT JOIN track_registry r ON r.shared_id = pe.shared_track_id
+  LEFT JOIN tracks t ON t.id = r.local_id
+ WHERE pe.deleted_at IS NULL
+   AND pe.started_at >= :from
+   AND COALESCE(pe.search_key, '') LIKE :pattern ESCAPE '\'
+ ORDER BY pe.started_at DESC
+ LIMIT :limit OFFSET :offset;
+
+deletePlay:
+UPDATE play_events SET deleted_at = ?, dirty = 1 WHERE id = ?;
+
+clearPlays:
+UPDATE play_events SET deleted_at = ?, dirty = 1 WHERE deleted_at IS NULL;
+
+totals:
+SELECT COALESCE(SUM(played_ms), 0) AS played_ms,
+       COUNT(*) AS plays,
+       COUNT(DISTINCT shared_track_id) AS unique_tracks,
+       COALESCE(SUM(skipped), 0) AS skips
+  FROM play_events
+ WHERE deleted_at IS NULL AND started_at >= :from;
+
+topTracks:
+SELECT r.local_id,
+       COALESCE(MAX(t.title), MAX(pe.title)) AS title,
+       COALESCE(MAX(t.artist), MAX(pe.artist)) AS artist,
+       COUNT(*) AS plays,
+       SUM(pe.played_ms) AS played_ms,
+       t.artwork_uri
+  FROM play_events pe
+  LEFT JOIN track_registry r ON r.shared_id = pe.shared_track_id
+  LEFT JOIN tracks t ON t.id = r.local_id
+ WHERE pe.deleted_at IS NULL AND pe.started_at >= :from
+ GROUP BY pe.shared_track_id
+ ORDER BY SUM(pe.played_ms) DESC
+ LIMIT :limit;
+
+topArtists:
+SELECT COALESCE(t.artist, pe.artist, '') AS name,
+       COUNT(*) AS plays,
+       SUM(pe.played_ms) AS played_ms
+  FROM play_events pe
+  LEFT JOIN track_registry r ON r.shared_id = pe.shared_track_id
+  LEFT JOIN tracks t ON t.id = r.local_id
+ WHERE pe.deleted_at IS NULL AND pe.started_at >= :from
+   AND COALESCE(t.artist, pe.artist, '') != ''
+ GROUP BY COALESCE(t.artist, pe.artist, '')
+ ORDER BY SUM(pe.played_ms) DESC
+ LIMIT :limit;
+
+topAlbums:
+SELECT COALESCE(t.album, pe.album, '') AS name,
+       MAX(COALESCE(t.artist, pe.artist)) AS artist,
+       COUNT(*) AS plays,
+       SUM(pe.played_ms) AS played_ms
+  FROM play_events pe
+  LEFT JOIN track_registry r ON r.shared_id = pe.shared_track_id
+  LEFT JOIN tracks t ON t.id = r.local_id
+ WHERE pe.deleted_at IS NULL AND pe.started_at >= :from
+   AND COALESCE(t.album, pe.album, '') != ''
+ GROUP BY COALESCE(t.album, pe.album, '')
+ ORDER BY SUM(pe.played_ms) DESC
+ LIMIT :limit;
+
+-- Tendance, habitudes et découvertes se calculent en Kotlin, dans le fuseau du téléphone.
+playTimes:
+SELECT started_at, played_ms FROM play_events WHERE deleted_at IS NULL AND started_at >= :from;
+
+playSpans:
+SELECT MIN(started_at) AS first_play, MAX(started_at) AS last_play
+  FROM play_events
+ WHERE deleted_at IS NULL
+ GROUP BY shared_track_id;
+
+exportPlays:
+SELECT id, shared_track_id, title, artist, album, started_at, played_ms, duration_ms, skipped,
+       completed, context, deleted_at
+  FROM play_events
+ ORDER BY started_at;

@@ -1,0 +1,165 @@
+CREATE TABLE IF NOT EXISTS track_registry (
+  shared_id TEXT PRIMARY KEY NOT NULL,
+  local_id TEXT,
+  title TEXT,
+  artist TEXT,
+  mbid TEXT,
+  match_key TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_registry_local
+  ON track_registry (local_id) WHERE local_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_registry_match ON track_registry (match_key);
+
+CREATE TABLE IF NOT EXISTS sync_state (
+  key TEXT PRIMARY KEY NOT NULL,
+  value TEXT
+);
+
+CREATE TABLE IF NOT EXISTS playlists (
+  id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  description TEXT,
+  deleted_at INTEGER,
+  dirty INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS playlist_tracks (
+  id TEXT PRIMARY KEY NOT NULL,
+  playlist_id TEXT NOT NULL,
+  shared_track_id TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  added_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  deleted_at INTEGER,
+  dirty INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_playlist_tracks_order ON playlist_tracks (playlist_id, position);
+
+livePlaylists:
+SELECT p.id, p.name, COUNT(pt.id) AS track_count
+  FROM playlists p
+  LEFT JOIN playlist_tracks pt ON pt.playlist_id = p.id AND pt.deleted_at IS NULL
+ WHERE p.deleted_at IS NULL
+ GROUP BY p.id
+ ORDER BY p.updated_at DESC;
+
+playlistEntries:
+SELECT pt.shared_track_id, r.local_id, r.title, r.artist
+  FROM playlist_tracks pt
+  LEFT JOIN track_registry r ON r.shared_id = pt.shared_track_id
+ WHERE pt.playlist_id = ? AND pt.deleted_at IS NULL
+ ORDER BY pt.position;
+
+playlistIdsContaining:
+SELECT DISTINCT pt.playlist_id
+  FROM playlist_tracks pt
+  JOIN track_registry r ON r.shared_id = pt.shared_track_id
+ WHERE r.local_id = ? AND pt.deleted_at IS NULL;
+
+insertPlaylist:
+INSERT INTO playlists (id, name, created_at, updated_at, dirty) VALUES (?, ?, ?, ?, 1);
+
+renamePlaylist:
+UPDATE playlists SET name = ?, updated_at = ?, dirty = 1 WHERE id = ?;
+
+touchPlaylist:
+UPDATE playlists SET updated_at = ?, dirty = 1 WHERE id = ?;
+
+-- Les suppressions laissent une trace (deleted_at) : la synchronisation doit pouvoir les propager.
+deletePlaylist:
+UPDATE playlists SET deleted_at = :now, updated_at = :now, dirty = 1 WHERE id = :id;
+
+deletePlaylistTracks:
+UPDATE playlist_tracks SET deleted_at = :now, updated_at = :now, dirty = 1
+ WHERE playlist_id = :playlistId AND deleted_at IS NULL;
+
+lastPosition:
+SELECT MAX(position) FROM playlist_tracks WHERE playlist_id = ? AND deleted_at IS NULL;
+
+playlistTrackRows:
+SELECT id, deleted_at FROM playlist_tracks
+ WHERE playlist_id = ? AND shared_track_id = ?
+ ORDER BY deleted_at IS NOT NULL;
+
+insertPlaylistTrack:
+INSERT INTO playlist_tracks (id, playlist_id, shared_track_id, position, added_at, updated_at, dirty)
+VALUES (:id, :playlistId, :sharedId, :position, :now, :now, 1);
+
+revivePlaylistTrack:
+UPDATE playlist_tracks
+   SET deleted_at = NULL, position = :position, added_at = :now, updated_at = :now, dirty = 1
+ WHERE id = :id;
+
+removePlaylistTrack:
+UPDATE playlist_tracks SET deleted_at = :now, updated_at = :now, dirty = 1
+ WHERE playlist_id = :playlistId AND shared_track_id = :sharedId AND deleted_at IS NULL;
+
+movePlaylistTrack:
+UPDATE playlist_tracks SET position = :position, updated_at = :now, dirty = 1
+ WHERE playlist_id = :playlistId AND shared_track_id = :sharedId AND deleted_at IS NULL;
+
+sharedIdForLocal:
+SELECT shared_id FROM track_registry WHERE local_id = ?;
+
+trackLabel:
+SELECT title, artist FROM tracks WHERE id = ?;
+
+unlinkedSharedId:
+SELECT shared_id FROM track_registry WHERE match_key = ? AND local_id IS NULL LIMIT 1;
+
+linkRegistry:
+UPDATE track_registry SET local_id = ? WHERE shared_id = ?;
+
+insertRegistry:
+INSERT INTO track_registry (shared_id, local_id, title, artist, match_key) VALUES (?, ?, ?, ?, ?);
+
+updateRegistryLabel:
+UPDATE track_registry SET title = ?, artist = ?, match_key = ? WHERE local_id = ?;
+
+-- Entrées sans fichier sur ce téléphone, ou dont le fichier a disparu.
+brokenRegistry:
+SELECT r.shared_id, r.match_key
+  FROM track_registry r
+ WHERE r.match_key IS NOT NULL AND r.match_key != ''
+   AND (r.local_id IS NULL OR r.local_id NOT IN (SELECT id FROM tracks));
+
+unregisteredTracks:
+SELECT t.id, t.title, t.artist
+  FROM tracks t
+ WHERE t.id NOT IN (SELECT local_id FROM track_registry WHERE local_id IS NOT NULL);
+
+registryEntry:
+SELECT shared_id, local_id FROM track_registry WHERE shared_id = ?;
+
+labelRegistry:
+UPDATE track_registry SET title = :title, artist = :artist, mbid = :mbid, match_key = :matchKey
+ WHERE shared_id = :sharedId;
+
+insertRemoteRegistry:
+INSERT OR IGNORE INTO track_registry (shared_id, local_id, title, artist, mbid, match_key)
+VALUES (?, NULL, ?, ?, ?, ?);
+
+linkedRegistry:
+SELECT shared_id, local_id FROM track_registry WHERE match_key = ? AND local_id IS NOT NULL;
+
+deleteRegistry:
+DELETE FROM track_registry WHERE shared_id = ?;
+
+repointPlaylistTracks:
+UPDATE playlist_tracks SET shared_track_id = :to WHERE shared_track_id = :from;
+
+repointPlays:
+UPDATE play_events SET shared_track_id = :to WHERE shared_track_id = :from;
+
+-- Un favori restauré avant que son fichier soit connu attend sous l'identifiant `missing:<partagé>`.
+resolveFavorites {
+  UPDATE OR IGNORE favorites
+     SET track_id = (SELECT r.local_id FROM track_registry r WHERE r.shared_id = favorites.shared_id)
+   WHERE track_id LIKE 'missing:%'
+     AND shared_id IN (SELECT shared_id FROM track_registry WHERE local_id IS NOT NULL);
+  DELETE FROM favorites
+   WHERE track_id LIKE 'missing:%'
+     AND shared_id IN (SELECT shared_id FROM track_registry WHERE local_id IS NOT NULL);
+}

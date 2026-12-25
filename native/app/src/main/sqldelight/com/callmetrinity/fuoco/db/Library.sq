@@ -1,0 +1,109 @@
+-- Schéma v17, identique à celui de l'app React Native 3.0.0 (src/library/db.ts).
+-- Les identifiants de piste sont des content:// du MediaStore : ne pas changer leur format.
+
+CREATE TABLE IF NOT EXISTS tracks (
+  id TEXT PRIMARY KEY NOT NULL,
+  filename TEXT NOT NULL,
+  title TEXT NOT NULL,
+  folder TEXT NOT NULL,
+  uri TEXT,
+  duration_ms INTEGER,
+  modification_time INTEGER,
+  creation_time INTEGER,
+  artist TEXT,
+  album TEXT,
+  album_artist TEXT,
+  track_no INTEGER,
+  artwork_uri TEXT,
+  disc_no INTEGER,
+  first_seen_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_tracks_folder ON tracks (folder);
+CREATE INDEX IF NOT EXISTS idx_tracks_first_seen ON tracks (first_seen_at);
+
+CREATE TABLE IF NOT EXISTS folder_prefs (
+  folder TEXT PRIMARY KEY NOT NULL,
+  included INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS excluded_tracks (
+  track_id TEXT PRIMARY KEY NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS favorites (
+  track_id TEXT PRIMARY KEY NOT NULL,
+  shared_id TEXT,
+  mbid TEXT,
+  added_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_favorites_added ON favorites (added_at DESC);
+
+CREATE TABLE IF NOT EXISTS app_settings (
+  key TEXT PRIMARY KEY NOT NULL,
+  value TEXT
+);
+
+-- modification_time NULL signifie « tags à (re)lire » : un scan interrompu reprend où il en était.
+
+allTracks:
+SELECT id, filename, title, folder, duration_ms, modification_time, artist, album, album_artist,
+       track_no, disc_no, artwork_uri, first_seen_at
+  FROM tracks
+ ORDER BY id;
+
+insertTrack:
+INSERT OR IGNORE INTO tracks (id, filename, title, folder, first_seen_at)
+VALUES (?, ?, ?, ?, ?);
+
+updateFile:
+UPDATE tracks
+   SET filename = ?, folder = ?, uri = ?, duration_ms = ?, modification_time = NULL
+ WHERE id = ?;
+
+updateTags:
+UPDATE tracks
+   SET title = ?, artist = ?, album = ?, album_artist = ?, track_no = ?, disc_no = ?,
+       artwork_uri = ?, modification_time = ?
+ WHERE id = ?;
+
+deleteTracks:
+DELETE FROM tracks WHERE id IN ?;
+
+invalidateTags:
+UPDATE tracks SET modification_time = NULL, artwork_uri = NULL;
+
+folderPrefs:
+SELECT folder, included FROM folder_prefs;
+
+insertFolderPref:
+INSERT OR IGNORE INTO folder_prefs (folder, included) VALUES (?, ?);
+
+setFolderPref:
+INSERT OR REPLACE INTO folder_prefs (folder, included) VALUES (?, ?);
+
+excludedIds:
+SELECT track_id FROM excluded_tracks;
+
+excludeTrack:
+INSERT OR IGNORE INTO excluded_tracks (track_id) VALUES (?);
+
+includeTracks:
+DELETE FROM excluded_tracks WHERE track_id IN ?;
+
+favoriteIds:
+SELECT track_id FROM favorites ORDER BY added_at DESC, rowid DESC;
+
+insertFavorite:
+INSERT OR IGNORE INTO favorites (track_id, added_at) VALUES (?, ?);
+
+deleteFavorites:
+DELETE FROM favorites WHERE track_id IN ?;
+
+setting:
+SELECT value FROM app_settings WHERE key = ?;
+
+setSetting:
+INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?);
+
+deleteSetting:
+DELETE FROM app_settings WHERE key = ?;
