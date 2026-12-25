@@ -7,6 +7,10 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-25
+
+Des playlists composées avec l'IA de son choix, et un lecteur qui répond dès le premier geste.
+
 ### Added
 
 - « Créer avec une IA », dans l'onglet Playlists : partage ou enregistre la liste des titres avec la consigne pour l'assistant de son choix, puis colle sa réponse (ou ouvre le fichier rendu) pour créer les playlists. Un aperçu montre les titres reconnus et absents avant de créer quoi que ce soit ; favoris et nombre d'écoutes ne sont joints que si on le demande.
@@ -157,7 +161,8 @@ Retour aux basiques : l'application se concentre sur l'écoute, les playlists et
 - **Réglages** : vidage du cache, préférences de lecture, gestion du compte.
 - **Distribution** : publication de l'APK signé sur les releases GitHub à chaque tag, vérification de version au lancement (mise à jour recommandée ou obligatoire selon la version installée).
 
-[Unreleased]: https://github.com/allegroconfuoco/mobile/compare/v4.0.0...HEAD
+[Unreleased]: https://github.com/allegroconfuoco/mobile/compare/v4.1.0...HEAD
+[4.1.0]: https://github.com/allegroconfuoco/mobile/releases/tag/v4.1.0
 [4.0.0]: https://github.com/allegroconfuoco/mobile/releases/tag/v4.0.0
 [3.0.0]: https://github.com/allegroconfuoco/mobile/releases/tag/v3.0.0
 [2.3.0]: https://github.com/allegroconfuoco/mobile/releases/tag/v2.3.0
