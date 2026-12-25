@@ -1,0 +1,44 @@
+allFavorites:
+SELECT track_id, shared_id, added_at FROM favorites ORDER BY added_at DESC, rowid DESC;
+
+allPlaylists:
+SELECT id, name, description, created_at, updated_at FROM playlists
+ WHERE deleted_at IS NULL ORDER BY updated_at DESC;
+
+allPlaylistTracks:
+SELECT id, playlist_id, shared_track_id, added_at FROM playlist_tracks
+ WHERE deleted_at IS NULL ORDER BY playlist_id, position;
+
+allPlays:
+SELECT id, shared_track_id, title, artist, album, started_at, played_ms, duration_ms, skipped,
+       completed, context
+  FROM play_events WHERE deleted_at IS NULL ORDER BY started_at;
+
+allRegistry:
+SELECT shared_id, local_id, title, artist, mbid FROM track_registry;
+
+trackLabels:
+SELECT id, title, artist FROM tracks ORDER BY id;
+
+insertFavorite:
+INSERT OR IGNORE INTO favorites (track_id, shared_id, added_at) VALUES (?, ?, ?);
+
+isPlaylistAlive:
+SELECT deleted_at IS NULL FROM playlists WHERE id = ?;
+
+insertPlaylist:
+INSERT INTO playlists (id, name, description, created_at, updated_at, dirty) VALUES (?, ?, ?, ?, ?, 1);
+
+revivePlaylist:
+UPDATE playlists SET name = ?, deleted_at = NULL, updated_at = ?, dirty = 1 WHERE id = ?;
+
+reviveRow:
+UPDATE playlist_tracks SET deleted_at = NULL, position = ?, updated_at = ?, dirty = 1
+ WHERE id = ? AND playlist_id = ? AND shared_track_id = ?;
+
+insertRow:
+INSERT OR IGNORE INTO playlist_tracks (id, playlist_id, shared_track_id, position, added_at, updated_at, dirty)
+VALUES (?, ?, ?, ?, ?, ?, 1);
+
+changedRows:
+SELECT changes();

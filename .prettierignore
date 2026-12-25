@@ -5,3 +5,4 @@ android/
 ios/
 package-lock.json
 expo-env.d.ts
+native/

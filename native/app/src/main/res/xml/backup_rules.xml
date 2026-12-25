@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Les jetons de session sont liés au Keystore de l'appareil : inutiles ailleurs. -->
+<full-backup-content>
+    <include domain="file" path="SQLite" />
+</full-backup-content>

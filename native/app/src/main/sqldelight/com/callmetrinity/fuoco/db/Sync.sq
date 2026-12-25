@@ -1,0 +1,81 @@
+syncState:
+SELECT value FROM sync_state WHERE key = ?;
+
+setSyncState:
+INSERT OR REPLACE INTO sync_state (key, value) VALUES (?, ?);
+
+-- `dirty` marque les lignes modifiées ici et pas encore envoyées.
+pendingEdits:
+SELECT (SELECT COUNT(*) FROM playlists WHERE dirty = 1)
+     + (SELECT COUNT(*) FROM playlist_tracks WHERE dirty = 1);
+
+dirtyPlaylists:
+SELECT id, name, description, deleted_at, updated_at FROM playlists WHERE dirty = 1;
+
+dirtyPlaylistTracks:
+SELECT id, playlist_id, shared_track_id, position, deleted_at, updated_at
+  FROM playlist_tracks WHERE dirty = 1;
+
+dirtyPlays:
+SELECT id, shared_track_id, title, artist, album, started_at, played_ms, duration_ms, skipped,
+       completed, context, deleted_at
+  FROM play_events WHERE dirty = 1;
+
+-- Une ligne modifiée pendant l'envoi garde sa marque : elle repartira au passage suivant.
+playlistSent:
+UPDATE playlists SET dirty = 0 WHERE id = ? AND updated_at = ?;
+
+playlistTrackSent:
+UPDATE playlist_tracks SET dirty = 0 WHERE id = ? AND updated_at = ?;
+
+playSent:
+UPDATE play_events SET dirty = 0 WHERE id = ? AND played_ms = ? AND deleted_at IS ?;
+
+-- Réception : une ligne modifiée ici et pas encore envoyée l'emporte sur celle du serveur.
+updatePlaylist:
+UPDATE playlists SET name = :name, description = :description, updated_at = :updatedAt, deleted_at = :deletedAt
+ WHERE id = :id AND dirty = 0;
+
+insertPlaylist:
+INSERT OR IGNORE INTO playlists (id, name, description, created_at, updated_at, deleted_at, dirty)
+VALUES (:id, :name, :description, :updatedAt, :updatedAt, :deletedAt, 0);
+
+updatePlaylistTrack:
+UPDATE playlist_tracks
+   SET playlist_id = :playlistId, shared_track_id = :sharedId, position = :position,
+       updated_at = :updatedAt, deleted_at = :deletedAt
+ WHERE id = :id AND dirty = 0;
+
+insertPlaylistTrack:
+INSERT OR IGNORE INTO playlist_tracks
+  (id, playlist_id, shared_track_id, position, added_at, updated_at, deleted_at, dirty)
+VALUES (:id, :playlistId, :sharedId, :position, :updatedAt, :updatedAt, :deletedAt, 0);
+
+updatePlay:
+UPDATE play_events
+   SET shared_track_id = :sharedId, title = :title, artist = :artist, album = :album,
+       started_at = :startedAt, played_ms = :playedMs, duration_ms = :durationMs,
+       skipped = :skipped, completed = :completed, context = :context,
+       deleted_at = :deletedAt, search_key = :searchKey
+ WHERE id = :id AND dirty = 0;
+
+insertPlay:
+INSERT OR IGNORE INTO play_events (
+  id, shared_track_id, title, artist, album, started_at, played_ms, duration_ms, skipped, completed,
+  context, deleted_at, dirty, search_key
+) VALUES (
+  :id, :sharedId, :title, :artist, :album, :startedAt, :playedMs, :durationMs, :skipped, :completed,
+  :context, :deletedAt, :dirty, :searchKey
+);
+
+registryEntries:
+SELECT shared_id, title, artist, mbid FROM track_registry WHERE shared_id IN ?;
+
+-- Changement de compte. La bibliothèque et les favoris appartiennent au téléphone : ils restent.
+wipeAccountData {
+  DELETE FROM playlist_tracks;
+  DELETE FROM playlists;
+  DELETE FROM play_events;
+  DELETE FROM track_registry;
+  DELETE FROM sync_state;
+}
