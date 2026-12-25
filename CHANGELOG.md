@@ -7,6 +7,21 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-25
+
+Fuoco est réécrite en application Android native. Les écrans et les gestes restent ceux de la 3.0.0, avec une application huit fois plus légère.
+
+La mise à jour s'installe par-dessus la 3.0.0 et garde les favoris, les playlists et les écoutes. Il faut seulement se reconnecter une fois pour retrouver la synchronisation.
+
+### Added
+
+- Sauvegarde dans un fichier (favoris, playlists, écoutes et dossiers) et restauration, depuis les Réglages. La restauration ajoute ce qui manque et n'efface rien : on peut désinstaller puis réinstaller sans rien perdre.
+
+### Changed
+
+- Application réécrite en Kotlin : l'APK passe de 24 Mo à 3 Mo.
+- Le compte devient facultatif : l'application s'ouvre directement sur la bibliothèque, et la connexion, dans les Réglages, ne sert qu'à synchroniser les playlists et les écoutes.
+
 ## [3.0.0] - 2026-11-11
 
 Retour aux basiques : l'application se concentre sur l'écoute, les playlists et les statistiques, et devient plus rapide.
@@ -132,7 +147,9 @@ Retour aux basiques : l'application se concentre sur l'écoute, les playlists et
 - **Réglages** : vidage du cache, préférences de lecture, gestion du compte.
 - **Distribution** : publication de l'APK signé sur les releases GitHub à chaque tag, vérification de version au lancement (mise à jour recommandée ou obligatoire selon la version installée).
 
-[Unreleased]: https://github.com/allegroconfuoco/mobile/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/allegroconfuoco/mobile/compare/v4.0.0...HEAD
+[4.0.0]: https://github.com/allegroconfuoco/mobile/releases/tag/v4.0.0
+[3.0.0]: https://github.com/allegroconfuoco/mobile/releases/tag/v3.0.0
 [2.3.0]: https://github.com/allegroconfuoco/mobile/releases/tag/v2.3.0
 [2.2.0]: https://github.com/allegroconfuoco/mobile/releases/tag/v2.2.0
 [2.1.0]: https://github.com/allegroconfuoco/mobile/releases/tag/v2.1.0
