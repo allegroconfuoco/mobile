@@ -167,7 +167,7 @@ fun TabHeader(title: String, subtitle: String? = null) {
 
 /** Barre d'un écran empilé : retour, titre facultatif, actions. */
 @Composable
-fun TopBar(title: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
+fun TopBar(title: String? = null, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
     val nav = LocalUi.current.nav
     Row(
         Modifier
@@ -176,7 +176,7 @@ fun TopBar(title: String? = null, actions: @Composable RowScope.() -> Unit = {})
             .padding(horizontal = ForgeSpacing.md, vertical = ForgeSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton("arrow_back", "Retour", nav::back)
+        IconButton("arrow_back", "Retour", onBack ?: nav::back)
         Text(
             title.orEmpty(),
             ForgeType.title,

@@ -96,6 +96,13 @@ fun PlaylistsTab() {
                         }
                     },
                 )
+            }
+            item("assistant") {
+                CollectionRow(
+                    "auto_fix_high", "Créer avec une IA", "À partir des titres de ta bibliothèque",
+                    iconColor = ForgeColors.accentIcon, labelColor = ForgeColors.accentLabel,
+                    onOpen = { ui.nav.open(Screen.Assistant) },
+                )
                 Box(
                     Modifier
                         .fillMaxWidth()

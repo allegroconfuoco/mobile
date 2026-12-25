@@ -53,6 +53,7 @@ import com.callmetrinity.fuoco.ui.screens.AccountScreen
 import com.callmetrinity.fuoco.ui.screens.AlbumScreen
 import com.callmetrinity.fuoco.ui.screens.ArtistScreen
 import com.callmetrinity.fuoco.ui.screens.ArtistsTab
+import com.callmetrinity.fuoco.ui.screens.AssistantScreen
 import com.callmetrinity.fuoco.ui.screens.FavoritesScreen
 import com.callmetrinity.fuoco.ui.screens.HistoryScreen
 import com.callmetrinity.fuoco.ui.screens.LibrarySettingsScreen
@@ -168,6 +169,7 @@ private fun ScreenContent(screen: Screen) = when (screen) {
     Screen.Settings -> SettingsScreen()
     Screen.LibrarySettings -> LibrarySettingsScreen()
     Screen.Account -> AccountScreen()
+    Screen.Assistant -> AssistantScreen()
     is Screen.Album -> AlbumScreen(screen.artist, screen.title)
     is Screen.Artist -> ArtistScreen(screen.name)
     is Screen.Playlist -> PlaylistScreen(screen.id)

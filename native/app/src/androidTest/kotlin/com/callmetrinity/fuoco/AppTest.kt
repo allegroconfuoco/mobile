@@ -1,6 +1,8 @@
 package com.callmetrinity.fuoco
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ContentValues
 import android.net.Uri
 import android.os.Build
@@ -133,6 +135,35 @@ class AppTest {
         tap("Supprimer")
         ui.waitUntil(5_000) { container.playlists.playlists.value.orEmpty().none { it.name == PLAYLIST } }
         ui.onNodeWithText("Nouvelle playlist").assertIsDisplayed()
+    }
+
+    @Test
+    fun collerLaReponseDUneIaCreeLaPlaylist() {
+        tap("PLAYLISTS")
+        tap("Créer avec une IA")
+        val reply = """
+            Voici ta playlist :
+            ```json
+            {"playlists":[{"name":"$PLAYLIST","tracks":[
+              {"id":"zzzzz","title":"Artiste inconnu - parcours2"},
+              {"id":"zzzzz","title":"Artiste inconnu - parcours0"},
+              {"id":"zzzzz","title":"Personne - Titre inventé"}]}]}
+            ```
+        """.trimIndent()
+        activity.onActivity {
+            it.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(null, reply))
+        }
+        tap("Coller la réponse")
+        waitForText("2 titres · 1 absent")
+        ui.onNodeWithText("Personne - Titre inventé").assertIsDisplayed()
+        // Rien n'est créé avant la validation.
+        assertTrue(container.playlists.playlists.value.orEmpty().none { it.name == PLAYLIST })
+
+        tap("Créer la playlist")
+        ui.waitUntil(5_000) { container.playlists.playlists.value.orEmpty().any { it.name == PLAYLIST && it.trackCount == 2 } }
+        waitForText("parcours2")
+        pressBack()
+        ui.onNodeWithText("Créer avec une IA").assertIsDisplayed()
     }
 
     @Test
