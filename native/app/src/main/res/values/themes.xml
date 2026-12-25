@@ -5,7 +5,8 @@
 
     <style name="Theme.Fuoco.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <!-- Android n'en montre que le cercle central, soit 2/3 de la largeur : le logo doit y tenir. -->
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="postSplashScreenTheme">@style/Theme.Fuoco</item>
     </style>
 </resources>

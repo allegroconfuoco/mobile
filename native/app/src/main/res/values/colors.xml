@@ -1,4 +1,5 @@
 <resources>
     <color name="background">#141110</color>
-    <color name="ic_launcher_background">#FEF8EE</color>
+    <!-- Sombre : le fond suit la découpe du téléphone (carrée chez Samsung), seul le logo rond doit ressortir. -->
+    <color name="ic_launcher_background">#141110</color>
 </resources>

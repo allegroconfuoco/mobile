@@ -14,6 +14,8 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 ### Fixed
 
 - Faire glisser la pochette ou le mini-lecteur change la musique dès le premier geste. Un geste court changeait l'image et le titre sans changer le morceau joué.
+- L'écran de lancement montre le logo rond en entier, avec de la marge : son contour était coupé et la clé de sol touchait le bord.
+- L'icône de l'application a un fond sombre, sur lequel le logo rond se détache. Son fond crème se confondait avec le logo et donnait un rectangle clair sur les téléphones à icônes carrées.
 
 ## [4.0.0] - 2026-12-25
 

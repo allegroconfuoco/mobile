@@ -10,6 +10,8 @@ App Android native (Kotlin, Compose, Media3, SQLDelight), dans `native/`. L'app 
 
 Après chaque évolution mobile, ajouter ici une entrée de 2 phrases (quoi + où), la plus récente en haut, pour garder le suivi d'une conversation à l'autre.
 
+- **Logo rond** (2026-12-25) : le splash réutilise `ic_launcher_foreground` (logo à 62 % de l'image, Android n'en montre que les 2/3 centraux) à la place de `splash_icon.png`, supprimé, et le fond de l'icône passe au sombre de l'app (bordeaux pour Fuoco Dev). La forme extérieure de l'icône appartient au lanceur : un fond transparent n'y change rien, Android le remplit de noir.
+
 - **Glissement du lecteur** (2026-12-25) : dans `ui/player/Playback.kt`, `TrackPager` change de morceau à la fin de l'élan (`TargetedFlingBehavior` qui enveloppe celui du carrousel) et non plus au lever du doigt, où un geste court voyait encore l'ancienne page. Vérifié par `AppTest.chaqueGesteChangeLaMusiqueDesLePremier`, qui échouait avant la correction, et par des gestes `adb` sur émulateur (à partir de 350 px : en dessous, `input swipe` transmet une vitesse nulle).
 
 - **Playlists composées par une IA externe** (2026-12-25) : `playlists/PlaylistExchange.kt` exporte la bibliothèque en texte (consigne, code court par morceau) et relit la réponse JSON, `ui/screens/AssistantScreen.kt` gère partage, collage, fichier et aperçu ; aucune IA ni appel réseau dans l'app, un MCP a été écarté pour l'instant car le serveur ne connaît pas toute la bibliothèque. Le code vient de l'artiste et du titre (`trackCode`, rien en base) et n'est suivi que si le titre annoncé lui ressemble ; vérifié par `PlaylistExchangeTest`, `AppTest` et à la main sur émulateur.
