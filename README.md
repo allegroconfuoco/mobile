@@ -1,56 +1,28 @@
-# Welcome to your Expo app 👋
+# Fuoco
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Lecteur de musique locale pour Android : bibliothèque, playlists, favoris et statistiques d'écoute. L'application marche sans compte ; un compte facultatif synchronise les playlists et les écoutes.
 
-## Get started
+## Installation
 
-1. Install dependencies
+Télécharger [`fuoco.apk`](https://github.com/allegroconfuoco/mobile/releases/latest/download/fuoco.apk) sur le téléphone et l'ouvrir. Une version déjà installée est mise à jour sans perdre ses données.
 
-   ```bash
-   npm install
-   ```
+## Développement
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Le projet Android (Kotlin, Compose, Media3, SQLDelight) est dans `native/`, à ouvrir avec Android Studio. La variante de développement, « Fuoco Dev », s'installe à côté de l'application publiée.
 
 ```bash
-npm run reset-project
+cd native
+./gradlew installDebug              # installe Fuoco Dev
+./gradlew testDebugUnitTest         # tests unitaires
+./gradlew connectedDebugAndroidTest # tests sur émulateur
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+L'URL du backend se règle avec la variable d'environnement `EXPO_PUBLIC_API_URL` ou la propriété Gradle `fuoco.apiUrl`. Par défaut : `http://10.0.2.2:8000`, le port 8000 de la machine qui héberge l'émulateur.
 
-### Other setup steps
+## Publication
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Un tag `vX.Y.Z` posé sur `main` construit l'APK signé et publie la release GitHub.
 
-## Learn more
+## Ancienne version
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+L'application React Native (1.0 à 3.0.0) est conservée sous le tag `archive/react-native`.

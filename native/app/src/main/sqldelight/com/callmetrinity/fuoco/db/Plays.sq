@@ -109,6 +109,14 @@ SELECT MIN(started_at) AS first_play, MAX(started_at) AS last_play
  WHERE deleted_at IS NULL
  GROUP BY shared_track_id;
 
+-- Écoutes par fichier, sans les titres passés.
+playCounts:
+SELECT r.local_id, COUNT(*) AS plays
+  FROM play_events pe
+  JOIN track_registry r ON r.shared_id = pe.shared_track_id
+ WHERE pe.deleted_at IS NULL AND pe.skipped = 0 AND r.local_id IS NOT NULL
+ GROUP BY r.local_id;
+
 exportPlays:
 SELECT id, shared_track_id, title, artist, album, started_at, played_ms, duration_ms, skipped,
        completed, context, deleted_at

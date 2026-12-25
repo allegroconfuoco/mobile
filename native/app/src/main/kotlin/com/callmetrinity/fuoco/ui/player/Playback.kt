@@ -1,8 +1,10 @@
 package com.callmetrinity.fuoco.ui.player
 
-import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.TargetedFlingBehavior
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,7 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -21,8 +22,6 @@ import com.callmetrinity.fuoco.player.Player
 import com.callmetrinity.fuoco.player.PlayerState
 import kotlin.math.abs
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
 
 /** Position de lecture, relue seulement quand l'app est à l'écran. À lire pendant le dessin. */
 @Composable
@@ -58,15 +57,24 @@ fun TrackPager(state: PlayerState, onSkip: (Int) -> Unit, modifier: Modifier = M
         }
     }
 
-    // Le doigt a changé de page : le lecteur suit. Seul un geste compte, pas les défilements ci-dessus.
-    LaunchedEffect(pager) {
-        pager.interactionSource.interactions.filter { it is DragInteraction.Stop }.collect {
-            snapshotFlow { pager.isScrollInProgress }.first { !it }
-            if (pager.settledPage != index) skip(pager.settledPage)
+    // Le doigt a changé de page : le lecteur suit, une fois l'élan terminé. L'élan ne suit qu'un geste,
+    // jamais les défilements ci-dessus. Ne pas guetter `isScrollInProgress` : il retombe un instant
+    // entre le lever du doigt et l'élan, quand la page est encore l'ancienne.
+    val snap = PagerDefaults.flingBehavior(pager)
+    val fling = remember(pager, snap) {
+        object : TargetedFlingBehavior {
+            override suspend fun ScrollScope.performFling(
+                initialVelocity: Float,
+                onRemainingDistanceUpdated: (Float) -> Unit,
+            ): Float {
+                val remaining = with(snap) { performFling(initialVelocity, onRemainingDistanceUpdated) }
+                if (pager.currentPage != index) skip(pager.currentPage)
+                return remaining
+            }
         }
     }
 
-    HorizontalPager(pager, modifier.fillMaxSize(), beyondViewportPageCount = 1) { i ->
+    HorizontalPager(pager, modifier.fillMaxSize(), beyondViewportPageCount = 1, flingBehavior = fling) { i ->
         state.queue.getOrNull(i)?.let { page(it) }
     }
 }

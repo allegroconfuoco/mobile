@@ -119,6 +119,11 @@ class PlaysRepository(
 
     suspend fun clear() = withContext(io) { queries.clearPlays(System.currentTimeMillis()) }
 
+    /** Nombre d'écoutes par fichier, titres passés exclus. */
+    suspend fun counts(): Map<String, Int> = withContext(io) {
+        queries.playCounts { trackId, plays -> trackId.orEmpty() to plays.toInt() }.executeAsList().toMap()
+    }
+
     /** Tout l'historique, écoutes retirées comprises (marquées comme telles). */
     suspend fun export(format: ExportFormat): String = withContext(io) {
         val plays = queries.exportPlays().executeAsList()

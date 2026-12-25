@@ -7,6 +7,20 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-25
+
+Des playlists composées avec l'IA de son choix, et un lecteur qui répond dès le premier geste.
+
+### Added
+
+- « Créer avec une IA », dans l'onglet Playlists : partage ou enregistre la liste des titres avec la consigne pour l'assistant de son choix, puis colle sa réponse (ou ouvre le fichier rendu) pour créer les playlists. Un aperçu montre les titres reconnus et absents avant de créer quoi que ce soit ; favoris et nombre d'écoutes ne sont joints que si on le demande.
+
+### Fixed
+
+- Faire glisser la pochette ou le mini-lecteur change la musique dès le premier geste. Un geste court changeait l'image et le titre sans changer le morceau joué.
+- L'écran de lancement montre le logo rond en entier, avec de la marge : son contour était coupé et la clé de sol touchait le bord.
+- L'icône de l'application a un fond sombre, sur lequel le logo rond se détache. Son fond crème se confondait avec le logo et donnait un rectangle clair sur les téléphones à icônes carrées.
+
 ## [4.0.0] - 2026-12-25
 
 Fuoco est réécrite en application Android native. Les écrans et les gestes restent ceux de la 3.0.0, avec une application huit fois plus légère.
@@ -147,7 +161,8 @@ Retour aux basiques : l'application se concentre sur l'écoute, les playlists et
 - **Réglages** : vidage du cache, préférences de lecture, gestion du compte.
 - **Distribution** : publication de l'APK signé sur les releases GitHub à chaque tag, vérification de version au lancement (mise à jour recommandée ou obligatoire selon la version installée).
 
-[Unreleased]: https://github.com/allegroconfuoco/mobile/compare/v4.0.0...HEAD
+[Unreleased]: https://github.com/allegroconfuoco/mobile/compare/v4.1.0...HEAD
+[4.1.0]: https://github.com/allegroconfuoco/mobile/releases/tag/v4.1.0
 [4.0.0]: https://github.com/allegroconfuoco/mobile/releases/tag/v4.0.0
 [3.0.0]: https://github.com/allegroconfuoco/mobile/releases/tag/v3.0.0
 [2.3.0]: https://github.com/allegroconfuoco/mobile/releases/tag/v2.3.0
