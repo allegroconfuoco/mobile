@@ -11,6 +11,10 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 
 - « Créer avec une IA », dans l'onglet Playlists : partage ou enregistre la liste des titres avec la consigne pour l'assistant de son choix, puis colle sa réponse (ou ouvre le fichier rendu) pour créer les playlists. Un aperçu montre les titres reconnus et absents avant de créer quoi que ce soit ; favoris et nombre d'écoutes ne sont joints que si on le demande.
 
+### Fixed
+
+- Faire glisser la pochette ou le mini-lecteur change la musique dès le premier geste. Un geste court changeait l'image et le titre sans changer le morceau joué.
+
 ## [4.0.0] - 2026-12-25
 
 Fuoco est réécrite en application Android native. Les écrans et les gestes restent ceux de la 3.0.0, avec une application huit fois plus légère.

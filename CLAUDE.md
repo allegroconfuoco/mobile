@@ -10,6 +10,8 @@ App Android native (Kotlin, Compose, Media3, SQLDelight), dans `native/`. L'app 
 
 Après chaque évolution mobile, ajouter ici une entrée de 2 phrases (quoi + où), la plus récente en haut, pour garder le suivi d'une conversation à l'autre.
 
+- **Glissement du lecteur** (2026-12-25) : dans `ui/player/Playback.kt`, `TrackPager` change de morceau à la fin de l'élan (`TargetedFlingBehavior` qui enveloppe celui du carrousel) et non plus au lever du doigt, où un geste court voyait encore l'ancienne page. Vérifié par `AppTest.chaqueGesteChangeLaMusiqueDesLePremier`, qui échouait avant la correction, et par des gestes `adb` sur émulateur (à partir de 350 px : en dessous, `input swipe` transmet une vitesse nulle).
+
 - **Playlists composées par une IA externe** (2026-12-25) : `playlists/PlaylistExchange.kt` exporte la bibliothèque en texte (consigne, code court par morceau) et relit la réponse JSON, `ui/screens/AssistantScreen.kt` gère partage, collage, fichier et aperçu ; aucune IA ni appel réseau dans l'app, un MCP a été écarté pour l'instant car le serveur ne connaît pas toute la bibliothèque. Le code vient de l'artiste et du titre (`trackCode`, rien en base) et n'est suivi que si le titre annoncé lui ressemble ; vérifié par `PlaylistExchangeTest`, `AppTest` et à la main sur émulateur.
 
 - **Archivage de l'app React Native** (2026-12-25) : code, dépendances et jobs de CI retirés après la publication de la 4.0.0 et la mise à jour réussie du téléphone d'Antonin ; tout reste sous le tag `archive/react-native`. Le journal des versions React Native passe dans `docs/journal-react-native.md`, l'app Kotlin reste dans `native/`.

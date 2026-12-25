@@ -7,6 +7,7 @@ import android.content.ContentValues
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -15,12 +16,15 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -182,6 +186,33 @@ class AppTest {
         ui.waitUntil(5_000) { container.player.state.value.current?.title == "parcours2" }
         ui.onNodeWithText("EN LECTURE").performTouchInput { swipeDown(startY = centerY, endY = centerY + 1_200f) }
         ui.waitUntil(5_000) { ui.onAllNodesWithText("EN LECTURE").fetchSemanticsNodes().isEmpty() }
+    }
+
+    /** Un geste court et vif : le doigt se lève bien avant la moitié de la page. */
+    private fun flick(title: String, direction: Int) {
+        ui.onAllNodesWithText(title).onLast().performTouchInput {
+            swipe(center, center + Offset(direction * 70.dp.toPx(), 0f), durationMillis = 80)
+        }
+    }
+
+    private fun waitForPlaying(title: String) = ui.waitUntil(5_000) {
+        var playing: String? = null
+        instrumentation.runOnMainSync { playing = container.player.exo.currentMediaItem?.mediaMetadata?.title?.toString() }
+        playing == title && container.player.state.value.current?.title == title
+    }
+
+    @Test
+    fun chaqueGesteChangeLaMusiqueDesLePremier() {
+        search("parcours")
+        tap("parcours0")
+        ui.waitUntil(10_000) { container.player.state.value.isPlaying }
+        ui.waitUntil(5_000) { ui.onAllNodes(hasContentDescription("Mettre en pause")).fetchSemanticsNodes().isNotEmpty() }
+        flick("parcours0", -1)
+        waitForPlaying("parcours1")
+        flick("parcours1", -1)
+        waitForPlaying("parcours2")
+        flick("parcours2", 1)
+        waitForPlaying("parcours1")
     }
 
     @Test
