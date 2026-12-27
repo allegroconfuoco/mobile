@@ -215,6 +215,27 @@ class AppTest {
         waitForPlaying("parcours1")
     }
 
+    /** Le lecteur n'a plus de pochette : c'est devant le feu, bien au-dessus du titre, que l'on glisse. */
+    @Test
+    fun glisserDevantLeFeuChangeDeMorceau() {
+        search("parcours")
+        tap("parcours0")
+        ui.waitUntil(10_000) { container.player.state.value.isPlaying }
+        ui.waitUntil(5_000) { ui.onAllNodes(hasContentDescription("Mettre en pause")).fetchSemanticsNodes().isNotEmpty() }
+        ui.onAllNodesWithText("parcours0")[1].performClick()
+        ui.onNodeWithText("EN LECTURE").assertIsDisplayed()
+        fun flickFire(direction: Int) = ui.onNodeWithText("EN LECTURE").performTouchInput {
+            // Ce nœud est l'écran entier, dont l'en-tête fait partie.
+            val fire = Offset(centerX, height * 0.35f)
+            swipe(fire, fire + Offset(direction * 70.dp.toPx(), 0f), durationMillis = 80)
+        }
+        flickFire(-1)
+        waitForPlaying("parcours1")
+        flickFire(1)
+        waitForPlaying("parcours0")
+        ui.onNodeWithText("EN LECTURE").assertIsDisplayed()
+    }
+
     @Test
     fun lEcranOuvertSurvitALaRecreationDeLActivite() {
         search("parcours")

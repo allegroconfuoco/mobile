@@ -7,6 +7,14 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+### Added
+
+- Le lecteur prend feu : un visualiseur de flammes suit la musique, les graves au centre et les aigus sur les bords, avec des étincelles sur les aigus. La pause le laisse retomber en braises. Avant Android 13, une silhouette plus simple le remplace ; si les animations du téléphone sont désactivées, le feu reste en braises.
+
+### Changed
+
+- L'écran de lecture n'affiche plus la pochette : le feu prend sa place, avec le titre (sur deux lignes si besoin) et l'artiste en grand. Glisser devant le feu change toujours de morceau. Les pochettes restent dans les listes, le mini-lecteur et la notification.
+
 ## [4.1.0] - 2026-12-25
 
 Des playlists composées avec l'IA de son choix, et un lecteur qui répond dès le premier geste.
