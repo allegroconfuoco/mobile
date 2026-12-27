@@ -29,6 +29,10 @@ sealed interface QueueSource {
     @Serializable
     @SerialName("recent")
     data object Recent : QueueSource
+
+    @Serializable
+    @SerialName("sound-map")
+    data object SoundMap : QueueSource
 }
 
 /** Dernière file écoutée, à proposer à l'arrêt au lancement suivant. */

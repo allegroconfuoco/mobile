@@ -14,6 +14,11 @@ import com.callmetrinity.fuoco.player.PlaybackService
 import com.callmetrinity.fuoco.player.Player
 import com.callmetrinity.fuoco.player.PlayerState
 import com.callmetrinity.fuoco.player.SleepTimer
+import com.callmetrinity.fuoco.player.SoundMeter
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.PI
+import kotlin.math.sin
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -126,6 +131,87 @@ class PlaybackTest {
         assertEquals(0, player.state.value.index)
     }
 
+    /** Une seconde de basse, une seconde de silence : le niveau doit suivre ce qu'on entend, pas ce qui est décodé. */
+    @Test
+    fun leNiveauSonoreSuitLaPositionEntendue() {
+        insert("fuoco-test-basse.wav", bassAndSilence(seconds = 10), "audio/x-wav")
+        onMain { player.play(listOf(track(inserted.last().toString(), "Basse")), 0, "library") }
+        await("lecture") { it.isPlaying }
+        checkBassFollowsPosition()
+        onMain { player.seekTo(4_600) }
+        SystemClock.sleep(300)
+        checkBassFollowsPosition()
+    }
+
+    /** ExoPlayer n'annonce une nouvelle position que tous les quarts de seconde : on compare à ce moment-là. */
+    private fun checkBassFollowsPosition() {
+        var loud = 0
+        var silent = 0
+        val levels = FloatArray(SoundMeter.BANDS)
+        var last = onMain { player.positionMs }
+        val end = SystemClock.elapsedRealtime() + 3_000
+        while (SystemClock.elapsedRealtime() < end) {
+            SystemClock.sleep(5)
+            val position = onMain { player.readLevels(levels); player.positionMs }
+            val bass = levels[0]
+            if (position == last) continue
+            last = position
+            // Les bords de chaque seconde laissent au filtre le temps de basculer.
+            when (position % 2_000) {
+                in 100L..900L -> { assertTrue("basse à $position ms : $bass", bass > 0.7f); loud++ }
+                in 1_100L..1_900L -> { assertTrue("silence à $position ms : $bass", bass < 0.1f); silent++ }
+            }
+        }
+        assertTrue("mesures : $loud et $silent", loud >= 2 && silent >= 2)
+    }
+
+    /** Un morceau fort et un faible, au même format : chacun doit garder sa correction, où qu'on aille dans la file. */
+    @Test
+    fun chaqueMorceauEstJoueAvecSaCorrection() {
+        insert("fuoco-test-fort.wav", wav(8) { sin(2 * PI * 440 * it) * 0.9 }, "audio/x-wav")
+        insert("fuoco-test-faible.wav", wav(8) { sin(2 * PI * 440 * it) * 0.1 }, "audio/x-wav")
+        val (loud, quiet) = inserted.takeLast(2).map { track(it.toString(), it.lastPathSegment!!) }
+        val loudness = (context.applicationContext as FuocoApp).container.loudness
+        onMain { player.play(listOf(loud, quiet, loud), 0, "library") }
+        await("mesure") { loudness.gain(loud.id) < 0.3f && loudness.gain(quiet.id) > 1.5f }
+
+        fun check(index: Int, expected: Track) {
+            await("morceau $index") { it.isPlaying && it.index == index }
+            SystemClock.sleep(1_200)
+            assertEquals("morceau $index", loudness.gain(expected.id), player.leveler.gain, 0.01f)
+        }
+        // Mesuré pendant qu'il joue, il rejoint sa correction en douceur.
+        SystemClock.sleep(3_000)
+        onMain { player.seekTo(0) }
+        check(0, loud)
+        onMain { player.next() }
+        check(1, quiet)
+        onMain { player.seekTo(6_500) }
+        check(2, loud)
+        onMain { player.skipToPrevious() }
+        check(1, quiet)
+        onMain { player.seekTo(3_000) }
+        check(1, quiet)
+        onMain { player.skipToPrevious() }
+        check(0, loud)
+    }
+
+    private fun bassAndSilence(seconds: Int) = wav(seconds) { if (it.toInt() % 2 == 0) sin(2 * PI * 60 * it) * 0.49 else 0.0 }
+
+    /** [sound] rend la valeur, de -1 à 1, à cet instant en secondes. */
+    private fun wav(seconds: Int, sound: (Double) -> Double): ByteArray {
+        val rate = 44_100
+        val size = seconds * rate * 2
+        val wav = ByteBuffer.allocate(44 + size).order(ByteOrder.LITTLE_ENDIAN)
+        wav.put("RIFF".toByteArray()).putInt(36 + size).put("WAVEfmt ".toByteArray())
+        wav.putInt(16).putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16)
+        wav.put("data".toByteArray()).putInt(size)
+        for (i in 0 until seconds * rate) {
+            wav.putShort((sound(i.toDouble() / rate) * 32_767).toInt().toShort())
+        }
+        return wav.array()
+    }
+
     @Test
     fun ecouteEtPointDeRepriseSontEnregistres() {
         onMain { player.play(tracks, 1, "album") }
@@ -153,10 +239,10 @@ class PlaybackTest {
         assertTrue("position : ${restored.positionMs}", restored.positionMs > 5_500)
     }
 
-    private fun insert(name: String, content: ByteArray) {
+    private fun insert(name: String, content: ByteArray, type: String = "audio/mpeg") {
         val values = ContentValues().apply {
             put(MediaStore.Audio.Media.DISPLAY_NAME, name)
-            put(MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg")
+            put(MediaStore.Audio.Media.MIME_TYPE, type)
         }
         val uri = context.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)!!
         context.contentResolver.openOutputStream(uri)!!.use { it.write(content) }

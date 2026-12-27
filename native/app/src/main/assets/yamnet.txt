@@ -1,0 +1,4 @@
+yamnet.bin: YAMNet audio classifier, (c) The TensorFlow Authors, Apache License 2.0
+https://www.apache.org/licenses/LICENSE-2.0
+Source: https://huggingface.co/litert-community/MediaPipe-AudioClassifier-YAMNet
+Modified for Fuoco: the classification layer is removed, the model outputs its 1024-value embedding.

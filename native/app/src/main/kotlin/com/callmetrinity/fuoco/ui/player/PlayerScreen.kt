@@ -4,7 +4,6 @@ import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -14,14 +13,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,7 +27,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
@@ -37,6 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.callmetrinity.fuoco.library.Track
 import com.callmetrinity.fuoco.library.UNKNOWN_ALBUM
@@ -52,13 +50,17 @@ import com.callmetrinity.fuoco.ui.Ui
 import com.callmetrinity.fuoco.ui.components.IconButton
 import com.callmetrinity.fuoco.ui.components.MenuRow
 import com.callmetrinity.fuoco.ui.components.Text
-import com.callmetrinity.fuoco.ui.components.TrackCover
 import com.callmetrinity.fuoco.ui.components.addTo
 import com.callmetrinity.fuoco.ui.theme.ForgeColors
-import com.callmetrinity.fuoco.ui.theme.ForgeRadii
 import com.callmetrinity.fuoco.ui.theme.ForgeSpacing
 import com.callmetrinity.fuoco.ui.theme.ForgeType
 import kotlinx.coroutines.delay
+
+/** Ligne de l'artiste, avec les boutons. */
+private val ArtistHeight = 48.dp
+
+/** Place gardée sous le feu : deux lignes de titre, l'artiste et un peu d'air. */
+private val TitleHeight = 136.dp
 
 /** Lecteur plein écran, par-dessus toute l'app. N'existe que s'il est ouvert ou en train de bouger. */
 @Composable
@@ -100,54 +102,54 @@ private fun PlayerScreen(ui: Ui, state: PlayerState, track: Track) {
             .dragsPlayer(sheet)
             .systemBarsPadding(),
     ) {
-        Row(Modifier.padding(horizontal = ForgeSpacing.md), verticalAlignment = Alignment.CenterVertically) {
+        // Au-dessus des flammes, qui débordent de leur zone.
+        Row(Modifier.zIndex(1f).padding(horizontal = ForgeSpacing.md), verticalAlignment = Alignment.CenterVertically) {
             IconButton("expand_more", "Fermer le lecteur", sheet::close, size = 30.dp, box = 48.dp)
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 val from = sourceLabel(state.source)
-                Text((if (from != null) "Lecture depuis" else "En lecture").uppercase(), ForgeType.label.copy(fontSize = 10.sp), color = ForgeColors.textMuted)
+                Text((if (from != null) "Lecture depuis" else "En lecture").uppercase(), ForgeType.label.copy(fontSize = 10.sp), color = ForgeColors.textPrimary)
                 if (from != null) Text(from, ForgeType.heading.copy(fontSize = 13.sp), Modifier.padding(top = 2.dp), maxLines = 1)
             }
             IconButton("queue_music", "Ouvrir la file d’attente", { sheet.isQueueOpen = true }, box = 48.dp)
         }
 
-        val scale by animateFloatAsState(if (state.isPlaying) 1f else 0.9f, spring(0.8f, 320f), label = "cover")
-        TrackPager(state, player::skipTo, Modifier.weight(1f)) { shown ->
-            Box(Modifier.fillMaxSize().padding(horizontal = ForgeSpacing.xxl), contentAlignment = Alignment.Center) {
-                TrackCover(
-                    shown,
-                    Modifier
-                        .widthIn(max = 360.dp)
-                        .aspectRatio(1f)
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                        },
-                    iconSize = 72.dp,
-                    radius = ForgeRadii.lg,
-                )
+        Box(Modifier.weight(1f)) {
+            Fire(
+                readLevels = player::readLevels,
+                isPlaying = state.isPlaying,
+                isVisible = !sheet.isQueueOpen,
+                modifier = Modifier.fillMaxSize().padding(bottom = TitleHeight),
+            )
+            // Les titres défilent devant le feu : toute la zone répond au glissement.
+            TrackPager(state, player::skipTo) { shown -> TrackTitle(shown, { ui.goTo(shown, state.source) }) }
+            // Fond plein : l'artiste passe dessous pendant le glissement.
+            Row(Modifier.align(Alignment.BottomEnd).background(ForgeColors.background).padding(end = ForgeSpacing.md)) {
+                HeartButton(track.id, size = 26.dp, box = ArtistHeight)
+                IconButton("add", "Ajouter à une playlist", { ui.addTo(listOf(track)) }, size = 28.dp, box = ArtistHeight)
             }
-        }
-
-        Row(
-            Modifier.padding(start = ForgeSpacing.xxl, end = ForgeSpacing.md, top = ForgeSpacing.lg),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clickable(role = Role.Button, onClickLabel = "Aller à l’album ou à l’artiste") { ui.goTo(track, state.source) }
-                    .padding(vertical = ForgeSpacing.xs),
-            ) {
-                Text(track.title, ForgeType.display.copy(fontSize = 26.sp, letterSpacing = (-0.3).sp), maxLines = 1)
-                Text(track.displayArtist, ForgeType.body.copy(fontSize = 15.sp), Modifier.padding(top = 2.dp), maxLines = 1)
-            }
-            HeartButton(track.id, size = 26.dp, box = 48.dp)
-            IconButton("add", "Ajouter à une playlist", { ui.addTo(listOf(track)) }, size = 28.dp, box = 48.dp)
         }
 
         Box(Modifier.padding(horizontal = ForgeSpacing.xxl).padding(top = ForgeSpacing.md)) { SeekBar(player, state) }
         Controls(ui, state)
         Footer(ui, state)
+    }
+}
+
+/** Titre et artiste au pied du feu. L'artiste laisse la place aux boutons, qui eux ne défilent pas. */
+@Composable
+private fun TrackTitle(track: Track, onClick: () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClickLabel = "Aller à l’album ou à l’artiste", onClick = onClick)
+                .padding(horizontal = ForgeSpacing.xxl),
+        ) {
+            Text(track.title, ForgeType.display.copy(fontSize = 34.sp, lineHeight = 38.sp), maxLines = 2)
+            Box(Modifier.height(ArtistHeight).padding(end = ArtistHeight * 2), contentAlignment = Alignment.CenterStart) {
+                Text(track.displayArtist, ForgeType.heading.copy(fontSize = 18.sp), color = ForgeColors.accentLabel, maxLines = 1)
+            }
+        }
     }
 }
 
@@ -261,6 +263,7 @@ private fun sourceLabel(source: QueueSource?): String? = when (source) {
     is QueueSource.Artist -> source.name
     QueueSource.Favorites -> "Favoris"
     QueueSource.Recent -> "Récemment ajoutés"
+    QueueSource.SoundMap -> "Carte sonore"
 }
 
 private fun Ui.chooseSleepTimer(isActive: Boolean) = overlays.sheet("Minuteur de sommeil") {
@@ -289,6 +292,7 @@ private fun Ui.goTo(track: Track, source: QueueSource?) {
                 }
             QueueSource.Favorites -> add(Triple("favorite", "Favoris", Screen.Favorites))
             QueueSource.Recent -> add(Triple("history", "Récemment ajoutés", Screen.Recent))
+            QueueSource.SoundMap -> add(Triple("travel_explore", "Carte sonore", Screen.SoundMap))
             else -> {}
         }
         if (track.displayAlbum != UNKNOWN_ALBUM) {

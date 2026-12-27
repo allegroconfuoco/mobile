@@ -13,7 +13,9 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player as Media3Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
 import com.callmetrinity.fuoco.data.Settings
 import com.callmetrinity.fuoco.history.PlaysRepository
 import com.callmetrinity.fuoco.library.Track
@@ -92,6 +94,7 @@ class Player(
     private val settings: Settings,
     private val session: PlaybackSession,
     plays: PlaysRepository,
+    gainOf: (trackId: String) -> Float,
     io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     /** Une seule écriture à la fois, dans l'ordre des événements. */
@@ -106,6 +109,12 @@ class Player(
 
     /** Un morceau illisible vient d'être passé. */
     val errors: SharedFlow<Unit> = _errors.asSharedFlow()
+
+    private val meter = SoundMeter()
+    internal val leveler = Leveler(gainOf)
+
+    /** Force des [SoundMeter.BANDS] bandes de ce qu'on entend en ce moment. Sans objet en pause. */
+    fun readLevels(levels: FloatArray) = meter.read(levels)
 
     private var restored: RestoredQueue? = null
 
@@ -350,7 +359,12 @@ class Player(
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
-        return ExoPlayer.Builder(context)
+        val renderers = object : DefaultRenderersFactory(context) {
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink? =
+                super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)
+                    ?.let { MeteredAudioSink(LeveledAudioSink(it, leveler), meter) }
+        }
+        return ExoPlayer.Builder(context, renderers)
             .setAudioAttributes(attributes, true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
