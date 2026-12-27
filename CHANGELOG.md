@@ -7,6 +7,10 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-27
+
+Un lecteur en feu, une carte de sa musique où tracer des playlists, et le même volume d'un morceau à l'autre.
+
 ### Added
 
 - Le lecteur prend feu : un visualiseur de flammes suit la musique, les graves au centre et les aigus sur les bords, avec des étincelles sur les aigus. La pause le laisse retomber en braises. Avant Android 13, une silhouette plus simple le remplace ; si les animations du téléphone sont désactivées, le feu reste en braises.
@@ -173,7 +177,8 @@ Retour aux basiques : l'application se concentre sur l'écoute, les playlists et
 - **Réglages** : vidage du cache, préférences de lecture, gestion du compte.
 - **Distribution** : publication de l'APK signé sur les releases GitHub à chaque tag, vérification de version au lancement (mise à jour recommandée ou obligatoire selon la version installée).
 
-[Unreleased]: https://github.com/allegroconfuoco/mobile/compare/v4.1.0...HEAD
+[Unreleased]: https://github.com/allegroconfuoco/mobile/compare/v4.2.0...HEAD
+[4.2.0]: https://github.com/allegroconfuoco/mobile/releases/tag/v4.2.0
 [4.1.0]: https://github.com/allegroconfuoco/mobile/releases/tag/v4.1.0
 [4.0.0]: https://github.com/allegroconfuoco/mobile/releases/tag/v4.0.0
 [3.0.0]: https://github.com/allegroconfuoco/mobile/releases/tag/v3.0.0
