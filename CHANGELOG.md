@@ -12,6 +12,7 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 - Le lecteur prend feu : un visualiseur de flammes suit la musique, les graves au centre et les aigus sur les bords, avec des étincelles sur les aigus. La pause le laisse retomber en braises. Avant Android 13, une silhouette plus simple le remplace ; si les animations du téléphone sont désactivées, le feu reste en braises.
 - « Carte sonore », dans l'onglet Playlists : chaque morceau est une braise, placée selon son son. En haut l'intense, en bas le calme, à gauche le sombre, à droite le brillant, et les morceaux qui se ressemblent côte à côte. On se déplace d'un doigt, on agrandit à deux, et toucher une braise lance le morceau, suivi de ceux qui sonnent comme lui. La première ouverture écoute toute la bibliothèque en quelques minutes, sur le téléphone et sans rien envoyer ; ensuite, seulement les nouveaux titres.
 - « Tracer », sur la carte sonore : on dessine un chemin au doigt, il s'enflamme, puis le feu le parcourt et embrase un à un jusqu'à 20 morceaux. On peut les écouter dans l'ordre ou en faire une playlist.
+- Volume égalisé : tous les morceaux s'entendent à peu près aussi fort, sans toucher au bouton du volume. Fuoco mesure une fois le volume perçu de chaque titre, sur le téléphone, en commençant par ceux qui vont être joués ; les fichiers ne sont pas modifiés. Un morceau calme n'est jamais monté au point de saturer.
 
 ### Changed
 

@@ -165,7 +165,41 @@ class PlaybackTest {
         assertTrue("mesures : $loud et $silent", loud >= 2 && silent >= 2)
     }
 
-    private fun bassAndSilence(seconds: Int): ByteArray {
+    /** Un morceau fort et un faible, au même format : chacun doit garder sa correction, où qu'on aille dans la file. */
+    @Test
+    fun chaqueMorceauEstJoueAvecSaCorrection() {
+        insert("fuoco-test-fort.wav", wav(8) { sin(2 * PI * 440 * it) * 0.9 }, "audio/x-wav")
+        insert("fuoco-test-faible.wav", wav(8) { sin(2 * PI * 440 * it) * 0.1 }, "audio/x-wav")
+        val (loud, quiet) = inserted.takeLast(2).map { track(it.toString(), it.lastPathSegment!!) }
+        val loudness = (context.applicationContext as FuocoApp).container.loudness
+        onMain { player.play(listOf(loud, quiet, loud), 0, "library") }
+        await("mesure") { loudness.gain(loud.id) < 0.3f && loudness.gain(quiet.id) > 1.5f }
+
+        fun check(index: Int, expected: Track) {
+            await("morceau $index") { it.isPlaying && it.index == index }
+            SystemClock.sleep(1_200)
+            assertEquals("morceau $index", loudness.gain(expected.id), player.leveler.gain, 0.01f)
+        }
+        // Mesuré pendant qu'il joue, il rejoint sa correction en douceur.
+        SystemClock.sleep(3_000)
+        onMain { player.seekTo(0) }
+        check(0, loud)
+        onMain { player.next() }
+        check(1, quiet)
+        onMain { player.seekTo(6_500) }
+        check(2, loud)
+        onMain { player.skipToPrevious() }
+        check(1, quiet)
+        onMain { player.seekTo(3_000) }
+        check(1, quiet)
+        onMain { player.skipToPrevious() }
+        check(0, loud)
+    }
+
+    private fun bassAndSilence(seconds: Int) = wav(seconds) { if (it.toInt() % 2 == 0) sin(2 * PI * 60 * it) * 0.49 else 0.0 }
+
+    /** [sound] rend la valeur, de -1 à 1, à cet instant en secondes. */
+    private fun wav(seconds: Int, sound: (Double) -> Double): ByteArray {
         val rate = 44_100
         val size = seconds * rate * 2
         val wav = ByteBuffer.allocate(44 + size).order(ByteOrder.LITTLE_ENDIAN)
@@ -173,8 +207,7 @@ class PlaybackTest {
         wav.putInt(16).putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16)
         wav.put("data".toByteArray()).putInt(size)
         for (i in 0 until seconds * rate) {
-            val sample = if (i / rate % 2 == 0) sin(2 * PI * 60 * i / rate) * 16_000 else 0.0
-            wav.putShort(sample.toInt().toShort())
+            wav.putShort((sound(i.toDouble() / rate) * 32_767).toInt().toShort())
         }
         return wav.array()
     }

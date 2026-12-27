@@ -94,6 +94,7 @@ class Player(
     private val settings: Settings,
     private val session: PlaybackSession,
     plays: PlaysRepository,
+    gainOf: (trackId: String) -> Float,
     io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     /** Une seule écriture à la fois, dans l'ordre des événements. */
@@ -110,6 +111,7 @@ class Player(
     val errors: SharedFlow<Unit> = _errors.asSharedFlow()
 
     private val meter = SoundMeter()
+    internal val leveler = Leveler(gainOf)
 
     /** Force des [SoundMeter.BANDS] bandes de ce qu'on entend en ce moment. Sans objet en pause. */
     fun readLevels(levels: FloatArray) = meter.read(levels)
@@ -359,7 +361,8 @@ class Player(
             .build()
         val renderers = object : DefaultRenderersFactory(context) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink? =
-                super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)?.let { MeteredAudioSink(it, meter) }
+                super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)
+                    ?.let { MeteredAudioSink(LeveledAudioSink(it, leveler), meter) }
         }
         return ExoPlayer.Builder(context, renderers)
             .setAudioAttributes(attributes, true)

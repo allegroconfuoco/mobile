@@ -16,6 +16,7 @@ import com.callmetrinity.fuoco.library.FavoritesRepository
 import com.callmetrinity.fuoco.library.LibraryRepository
 import com.callmetrinity.fuoco.library.LibraryScanner
 import com.callmetrinity.fuoco.library.MediaStoreReader
+import com.callmetrinity.fuoco.loudness.LoudnessRepository
 import com.callmetrinity.fuoco.player.PlaybackSession
 import com.callmetrinity.fuoco.player.Player
 import com.callmetrinity.fuoco.playlists.PlaylistsRepository
@@ -42,7 +43,8 @@ class AppContainer(context: Context) {
     val favorites = FavoritesRepository(database, scope)
     val playlists = PlaylistsRepository(database, registry, scope)
     val plays = PlaysRepository(database, registry)
-    val player = Player(context, scope, settings, PlaybackSession(settings), plays)
+    val loudness = LoudnessRepository(context, library.library, scope)
+    val player = Player(context, scope, settings, PlaybackSession(settings), plays, loudness::gain)
     val backup = Backup(database, registry)
     val soundMap = SoundMapRepository(context, library.library, scope)
 
@@ -52,6 +54,7 @@ class AppContainer(context: Context) {
 
     init {
         sync.start()
+        loudness.start(player.state)
         scope.launch {
             val loaded = library.library.first { it.isLoaded }
             player.restore(loaded.byId)
