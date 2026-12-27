@@ -19,6 +19,7 @@ import com.callmetrinity.fuoco.library.MediaStoreReader
 import com.callmetrinity.fuoco.player.PlaybackSession
 import com.callmetrinity.fuoco.player.Player
 import com.callmetrinity.fuoco.playlists.PlaylistsRepository
+import com.callmetrinity.fuoco.soundmap.SoundMapRepository
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +44,7 @@ class AppContainer(context: Context) {
     val plays = PlaysRepository(database, registry)
     val player = Player(context, scope, settings, PlaybackSession(settings), plays)
     val backup = Backup(database, registry)
+    val soundMap = SoundMapRepository(context, library.library, scope)
 
     val api = Api(BuildConfig.API_URL)
     val account = Account(database, api, EncryptedSessionStore(context), scope)

@@ -263,6 +263,7 @@ private fun sourceLabel(source: QueueSource?): String? = when (source) {
     is QueueSource.Artist -> source.name
     QueueSource.Favorites -> "Favoris"
     QueueSource.Recent -> "Récemment ajoutés"
+    QueueSource.SoundMap -> "Carte sonore"
 }
 
 private fun Ui.chooseSleepTimer(isActive: Boolean) = overlays.sheet("Minuteur de sommeil") {
@@ -291,6 +292,7 @@ private fun Ui.goTo(track: Track, source: QueueSource?) {
                 }
             QueueSource.Favorites -> add(Triple("favorite", "Favoris", Screen.Favorites))
             QueueSource.Recent -> add(Triple("history", "Récemment ajoutés", Screen.Recent))
+            QueueSource.SoundMap -> add(Triple("travel_explore", "Carte sonore", Screen.SoundMap))
             else -> {}
         }
         if (track.displayAlbum != UNKNOWN_ALBUM) {

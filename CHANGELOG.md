@@ -10,10 +10,13 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 ### Added
 
 - Le lecteur prend feu : un visualiseur de flammes suit la musique, les graves au centre et les aigus sur les bords, avec des étincelles sur les aigus. La pause le laisse retomber en braises. Avant Android 13, une silhouette plus simple le remplace ; si les animations du téléphone sont désactivées, le feu reste en braises.
+- « Carte sonore », dans l'onglet Playlists : chaque morceau est une braise, placée selon son son. En haut l'intense, en bas le calme, à gauche le sombre, à droite le brillant, et les morceaux qui se ressemblent côte à côte. On se déplace d'un doigt, on agrandit à deux, et toucher une braise lance le morceau, suivi de ceux qui sonnent comme lui. La première ouverture écoute toute la bibliothèque en quelques minutes, sur le téléphone et sans rien envoyer ; ensuite, seulement les nouveaux titres.
+- « Tracer », sur la carte sonore : on dessine un chemin au doigt, il s'enflamme, puis le feu le parcourt et embrase un à un jusqu'à 20 morceaux. On peut les écouter dans l'ordre ou en faire une playlist.
 
 ### Changed
 
 - L'écran de lecture n'affiche plus la pochette : le feu prend sa place, avec le titre (sur deux lignes si besoin) et l'artiste en grand. Glisser devant le feu change toujours de morceau. Les pochettes restent dans les listes, le mini-lecteur et la notification.
+- L'application pèse 7,5 Mo au lieu de 3 : elle embarque le modèle qui reconnaît les sons (YAMNet, de Google) pour la carte sonore. Elle ne s'installe plus que sur les téléphones 64 bits.
 
 ## [4.1.0] - 2026-12-25
 

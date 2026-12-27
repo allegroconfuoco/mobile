@@ -86,6 +86,13 @@ fun PlaylistsTab() {
                         .takeIf { library.visible.isNotEmpty() },
                 )
             }
+            item("sound-map") {
+                CollectionRow(
+                    "travel_explore", "Carte sonore", "Ta musique, rangée par ressemblance",
+                    iconColor = ForgeColors.accentIcon,
+                    onOpen = { ui.nav.open(Screen.SoundMap) },
+                )
+            }
             item("create") {
                 CollectionRow(
                     "add", "Nouvelle playlist", null,

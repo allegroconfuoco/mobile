@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
@@ -245,5 +247,73 @@ class AppTest {
         pressBack()
         waitForText("Morceaux")
         assertFalse(ui.onAllNodesWithText("Morceaux").fetchSemanticsNodes().isEmpty())
+    }
+
+    /** La carte du test précédent peut encore être là, avec des fichiers supprimés depuis. */
+    private fun waitForMap() = ui.waitUntil(180_000) {
+        val mine = container.library.library.value.visible.filter { it.title.startsWith("parcours") }.map { it.id }
+        container.soundMap.state.value.run { isSettled && map?.points.orEmpty().map { it.track.id }.containsAll(mine) }
+    }
+
+    @Test
+    fun laCarteSonoreJoueLaBraiseTouchee() {
+        tap("PLAYLISTS")
+        tap("Carte sonore")
+        // Les morceaux sont vraiment écoutés : décodeur et modèle compris.
+        waitForMap()
+        val map = checkNotNull(container.soundMap.state.value.map)
+        assertTrue(map.points.map { it.track.title }.containsAll(listOf("parcours0", "parcours1", "parcours2")))
+        val sky = ui.onNode(hasContentDescription("Carte de", substring = true))
+        val target = map.points.first { it.track.title == "parcours1" }
+
+        sky.performTouchInput {
+            val edge = 44.dp.toPx()
+            click(Offset(edge + target.x * (width - 2 * edge), edge + target.y * (height - 2 * edge)))
+        }
+        ui.waitUntil(5_000) { container.player.state.value.current?.title == "parcours1" }
+        // La suite de la file : ses voisins, du plus proche au plus lointain.
+        val queue = container.player.state.value.queue.map { it.id }
+        assertEquals(target.neighbors.map { map.points[it].track.id }, queue.drop(1))
+
+        sky.performTouchInput {
+            pinch(center - Offset(50f, 0f), center - Offset(400f, 0f), center + Offset(50f, 0f), center + Offset(400f, 0f))
+        }
+        // Un pincement n'est pas un toucher : la lecture n'a pas changé.
+        assertEquals("parcours1", container.player.state.value.current?.title)
+        tap("Tout voir")
+        ui.waitUntil(5_000) { ui.onAllNodesWithText("Tout voir").fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun tracerUnCheminCreeUnePlaylistDansLOrdre() {
+        tap("PLAYLISTS")
+        tap("Carte sonore")
+        waitForMap()
+        val points = checkNotNull(container.soundMap.state.value.map).points.filter { it.track.title.startsWith("parcours") }.sortedBy { it.y }
+        val sky = ui.onNode(hasContentDescription("Carte de", substring = true))
+
+        tap("Tracer")
+        // Un simple toucher n'est pas un tracé, et ne lance pas de morceau.
+        sky.performTouchInput { click(center) }
+        ui.onNodeWithText("Trace au doigt").assertIsDisplayed()
+
+        sky.performTouchInput {
+            val edge = 44.dp.toPx()
+            val stops = points.map { Offset(edge + it.x * (width - 2 * edge), edge + it.y * (height - 2 * edge)) }
+            down(stops.first())
+            for ((from, to) in stops.zipWithNext()) for (step in 1..10) moveTo(from + (to - from) * (step / 10f))
+            up()
+        }
+        tap("Créer la playlist")
+        ui.onNode(hasSetTextAction()).performTextInput(PLAYLIST)
+        tap("Créer")
+        ui.waitUntil(5_000) { container.playlists.playlists.value.orEmpty().any { it.name == PLAYLIST && it.trackCount == 3 } }
+        val playlist = container.playlists.playlists.value.orEmpty().first { it.name == PLAYLIST }
+        assertEquals(points.map { it.track.id }, runBlocking { container.playlists.entries(playlist.id).first() }.map { it.localId })
+        assertTrue(container.player.state.value.current?.title?.startsWith("parcours") != true)
+
+        // De retour sur la carte, le tracé est effacé.
+        pressBack()
+        waitForText("Tracer")
     }
 }

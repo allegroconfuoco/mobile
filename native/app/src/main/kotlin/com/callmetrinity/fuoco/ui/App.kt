@@ -64,6 +64,7 @@ import com.callmetrinity.fuoco.ui.screens.PlaysTab
 import com.callmetrinity.fuoco.ui.screens.RecentScreen
 import com.callmetrinity.fuoco.ui.screens.SearchScreen
 import com.callmetrinity.fuoco.ui.screens.SettingsScreen
+import com.callmetrinity.fuoco.ui.screens.SoundMapScreen
 import com.callmetrinity.fuoco.ui.screens.TracksTab
 import com.callmetrinity.fuoco.ui.theme.ForgeColors
 import com.callmetrinity.fuoco.ui.theme.ForgeType
@@ -170,6 +171,7 @@ private fun ScreenContent(screen: Screen) = when (screen) {
     Screen.LibrarySettings -> LibrarySettingsScreen()
     Screen.Account -> AccountScreen()
     Screen.Assistant -> AssistantScreen()
+    Screen.SoundMap -> SoundMapScreen()
     is Screen.Album -> AlbumScreen(screen.artist, screen.title)
     is Screen.Artist -> ArtistScreen(screen.name)
     is Screen.Playlist -> PlaylistScreen(screen.id)

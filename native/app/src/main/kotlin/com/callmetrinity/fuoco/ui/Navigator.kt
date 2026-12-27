@@ -32,6 +32,7 @@ sealed interface Screen {
     @Serializable data object LibrarySettings : Screen
     @Serializable data object Account : Screen
     @Serializable data object Assistant : Screen
+    @Serializable data object SoundMap : Screen
     @Serializable data class Album(val artist: String, val title: String) : Screen
     @Serializable data class Artist(val name: String) : Screen
     @Serializable data class Playlist(val id: String) : Screen

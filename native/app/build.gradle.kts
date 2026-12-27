@@ -43,6 +43,8 @@ android {
         }
         release {
             signingConfig = signingConfigs.findByName("release")
+            // Le moteur de YAMNet pèse 4 Mo par type de processeur. Ceux d'avant 2017 environ sont exclus.
+            ndk { abiFilters += "arm64-v8a" }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -53,6 +55,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
     }
+
+    // Compressé dans l'APK, que l'app télécharge elle-même à chaque mise à jour.
+    packaging { jniLibs.useLegacyPackaging = true }
 
     buildFeatures {
         compose = true
@@ -82,6 +87,7 @@ dependencies {
     implementation(libs.media3.session)
     implementation(libs.coil.compose)
     implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.litert)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
